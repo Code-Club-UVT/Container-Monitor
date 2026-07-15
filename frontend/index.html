@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Container Health Monitor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Container Health Monitor</h1>
+        <p>Panou de control în timp real pentru containerele tale Docker</p>
+    </header>
+
+    <main class="container">
+        <!-- Secțiunea 1: Lista de Containere -->
+        <section class="dashboard-section">
+            <h2>Dashboard Containere</h2>
+            <div id="containers-list" class="containers-grid">
+                <!-- Containerele vor fi adăugate automat de JavaScript aici -->
+                <p class="loading">Se încarcă containerele...</p>
+            </div>
+        </section>
+
+        <!-- Secțiunea 2: Detalii Container (se va activa la click) -->
+        <section id="details-section" class="details-section hidden">
+            <h2>Detalii Container</h2>
+            <div id="container-details-content">
+                <!-- Detaliile vor fi adăugate automat de JavaScript aici -->
+            </div>
+        </section>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
