@@ -2,3 +2,4 @@ docker
 fastapi
 uvicorn
 websockets
+psycopg2-binary

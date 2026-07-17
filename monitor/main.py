@@ -1,10 +1,19 @@
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
 import docker
 import threading
 import time
 import asyncio
 
 app = FastAPI()
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],             # Permite orice origine (inclusiv "null" sau file://)
+    allow_credentials=True,
+    allow_methods=["*"],             # Permite GET, POST, OPTIONS etc.
+    allow_headers=["*"],             # Permite orice headere
+)
+
 client = docker.from_env()
 
 def get_cpu_percent(stats):
@@ -50,6 +59,7 @@ def start_log_streaming():
 def startup_event():
     start_log_streaming()
 
+
 @app.get("/containers")
 def list_containers():
     result = []
@@ -66,6 +76,7 @@ def list_containers():
             entry["memory_mb"] = round(stats['memory_stats']['usage'] / (1024**2), 2)
             entry["cpu_percent"] = round(get_cpu_percent(stats), 2)
         result.append(entry)
+
         save_snapshot(entry)
     return result
 
@@ -90,3 +101,61 @@ async def websocket_logs(websocket: WebSocket, container_id: str):
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         print(f"WebSocket disconnected for container {container_id}")
+
+@app.get("/containers/{container_id}")
+def get_container_details(container_id: str):
+    try:
+        c = client.containers.get(container_id)
+    except docker.errors.NotFound:
+        raise HTTPException(status_code=404, detail="Containerul specificat nu a fost gasit")
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    
+    attrs = c.attrs
+
+    raw_env = attrs.get('Config', {}).get('Env', [])
+    filtered_env = []
+    sensitive_keywords = ["password", "secret", "key", "token", "pwd", "auth", "postgres_db"]
+
+    for env_var in raw_env:
+        if "=" in env_var:
+            key, val = env_var.split("=", 1)
+            if any(kw in key.lower() for kw in sensitive_keywords):
+                filtered_env.append(f"{key}=*********")
+            else:
+                filtered_env.append(env_var)
+        else:
+            filtered_env.append(env_var)
+    
+    ports = attrs.get('NetworkSettings', {}).get('Ports', {})
+
+    mounts = attrs.get("Mounts", [])
+    volumes = []
+    for m in mounts:
+        volumes.append({
+            "source": m.get("Source"),
+            "destination" : m.get("Destination"),
+            "mode": m.get("Mode"),
+            "rw": m.get("RW"),
+        })
+    
+    networks = attrs.get('NetworkSettings', {}).get('Networks', {})
+    network_info = {}
+    for net_name, net_data in networks.items():
+        network_info[net_name] = {
+            "ip_address" : net_data.get("IPAddress"),
+            "gateway" : net_data.get("Gateway"),
+            "mac_address" : net_data.get("MacAddress"),
+        }
+    return{
+        "id": c.id,
+        "name": c.name,
+        "status": c.status.capitalize(),
+        "health": get_health_status(c),
+        "image": c.image.tags,
+        "env_vars": filtered_env,
+        "ports": ports,
+        "volumes": volumes,
+        "networks": network_info
+    }
+
