@@ -25,5 +25,10 @@ services:
       - db_data:/var/lib/postgresql/data
       - ./init.sql:/docker-entrypoint-initdb.d/init.sql
 
+  frontend:
+    build: ./frontend
+    ports:
+      - "5500:80"
+
 volumes:
   db_data:

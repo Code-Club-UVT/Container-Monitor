@@ -121,6 +121,22 @@ header p {
     color: var(--warning);
 }
 
+#view-logs-btn {
+    background-color: #38bdf8;
+    color: #0f172a;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    transition: background-color 0.2s;
+}
+
+#view-logs-btn:hover {
+    background-color: #0ea5e9;
+}
+
 /* Secțiunea de Detalii */
 .details-section {
     background-color: var(--card-bg);
@@ -151,6 +167,12 @@ pre {
     overflow-x: auto;
     font-size: 0.85rem;
     color: #34d399;
+}
+
+.logs-box {
+    max-height: 400px;
+    overflow-y: auto;
+    white-space: pre-wrap;
 }
 
 @keyframes pulse {

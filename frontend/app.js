@@ -3,7 +3,10 @@ const API_URL = "http://localhost:8000";
 // Rulăm funcția principală imediat ce se încarcă pagina
 document.addEventListener("DOMContentLoaded", () => {
     fetchContainers();
+    setInterval(fetchContainers, 10000);
 });
+
+let currentSocket = null;
 
 // 1. Funcția care preia toate containerele din Backend
 async function fetchContainers() {
@@ -43,6 +46,9 @@ async function fetchContainers() {
                     <h3>${c.name}</h3>
                     <p><strong>Imagine:</strong> ${c.image.join(", ") || "Nicio etichetă"}</p>
                     <p><strong>Status:</strong> ${c.status}</p>
+                    ${c.status.toLowerCase() === "running" ? `
+                        <p><strong>CPU:</strong> ${c.cpu_percent}% &nbsp; <strong>RAM:</strong> ${c.memory_mb} MB</p>
+                        `:""}
                 </div>
                 <div>
                     <span class="status-badge ${statusClass}">${c.health}</span>
@@ -68,6 +74,15 @@ async function fetchContainerDetails(containerId) {
     // Afișăm un mesaj temporar de încărcare în panoul de detalii
     detailsSection.classList.remove("hidden");
     detailsContent.innerHTML = "<p>Se încarcă detaliile...</p>";
+
+    const logsSection = document.getElementById("logs-section");
+    const logsContent = document.getElementById("logs-content");
+    logsSection.classList.add("hidden");
+    logsContent.textContent = "";
+    if (currentSocket) {
+        currentSocket.close();
+        currentSocket = null;
+    }
 
     try {
         const response = await fetch(`${API_URL}/containers/${containerId}`);
@@ -99,6 +114,9 @@ async function fetchContainerDetails(containerId) {
                 <p style="font-family: monospace; background: #0f172a; padding: 5px; border-radius: 4px;">${data.id}</p>
             </div>
             <div class="detail-block">
+                <button id="view-logs-btn">Vezi Logs Live</button>
+            </div>
+            <div class="detail-block">
                 <strong>Nume</strong>
                 <p>${data.name}</p>
             </div>
@@ -120,8 +138,45 @@ async function fetchContainerDetails(containerId) {
             </div>
         `;
 
+        document.getElementById("view-logs-btn").addEventListener("click", () => {
+            connectToLogs(data.id);
+        });
+
     } catch (error) {
         console.error(error);
         detailsContent.innerHTML = `<p style="color: var(--danger)">Eroare la încărcarea detaliilor: ${error.message}</p>`;
     }
+}
+
+
+function connectToLogs(containerId) {
+    const logsSection = document.getElementById("logs-section");
+    const logsContent = document.getElementById("logs-content");
+
+    if (currentSocket) {
+        currentSocket.close();
+    }
+
+    logsSection.classList.remove("hidden");
+    logsContent.textContent = "Conectare...\n";
+
+    const wsUrl = `ws://localhost:8000/ws/logs/${containerId}`;
+    currentSocket = new WebSocket(wsUrl);
+
+    currentSocket.onopen = () => {
+        logsContent.textContent = "";
+    }
+
+    currentSocket.onmessage = (event) => {
+        logsContent.textContent += event.data + "\n";
+        logsContent.scrollTop = logsContent.scrollHeight;
+    }
+
+    currentSocket.onerror = (error) => {
+        logsContent.textContent += "\n[Eroare de conexiune WebSocket]\n";
+    };
+
+    currentSocket.onclose = () => {
+        logsContent.textContent += "\n[Conexiune închisă]\n";
+    };
 }
