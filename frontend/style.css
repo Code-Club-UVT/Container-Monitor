@@ -3,9 +3,11 @@
     --card-bg: #1e293b;
     --text-color: #f8fafc;
     --text-muted: #94a3b8;
-    --success: #22c55e;   /* Verde pentru Healthy */
-    --danger: #ef4444;    /* Roșu pentru Unhealthy (să sară în ochi!) */
-    --warning: #eab308;   /* Galben/Portocaliu pentru Stopped sau altele */
+    --primary: #38bdf8;
+    --primary-hover: #0ea5e9;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #eab308;
 }
 
 body {
@@ -24,7 +26,7 @@ header {
 header h1 {
     margin: 0;
     font-size: 2.5rem;
-    color: #38bdf8;
+    color: var(--primary);
 }
 
 header p {
@@ -32,22 +34,27 @@ header p {
     margin-top: 5px;
 }
 
-.container {
-    display: grid;
-    grid-template-columns: 1fr;
+
+.main-layout {
+    display: flex;
+    flex-direction: row;
     gap: 20px;
-    max-width: 1200px;
+    max-width: 1400px;
     margin: 0 auto;
+    align-items: flex-start;
 }
 
-/* Când detaliile sunt vizibile, împărțim ecranul în două coloane */
-@media (min-width: 768px) {
-    .container {
-        grid-template-columns: 2fr 1.5fr;
-    }
+.left-panel {
+    flex: 1;
+    min-width: 320px;
 }
 
-/* Cardurile de containere */
+.right-panel {
+    flex: 1.2;
+    min-width: 350px;
+}
+
+/* LISTA SI CARDURI CONTAINERE */
 .containers-grid {
     display: flex;
     flex-direction: column;
@@ -71,33 +78,17 @@ header p {
     box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
 }
 
-/* Culori în funcție de stare */
-.container-card.healthy {
-    border-left-color: var(--success);
-}
-
-/* CARDUL UNHEALTHY - Foarte evident! */
+.container-card.healthy { border-left-color: var(--success); }
 .container-card.unhealthy {
     border-left-color: var(--danger);
-    background-color: #451a1a; /* Fundal roșiatic discret */
-    animation: pulse 2s infinite; /* Un efect discret de pulsație */
+    background-color: #451a1a;
+    animation: pulse 2s infinite;
 }
+.container-card.exited { border-left-color: var(--warning); }
 
-.container-card.exited {
-    border-left-color: var(--warning);
-}
+.info-group h3 { margin: 0 0 5px 0; }
+.info-group p { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
 
-.info-group h3 {
-    margin: 0 0 5px 0;
-}
-
-.info-group p {
-    margin: 0;
-    color: var(--text-muted);
-    font-size: 0.9rem;
-}
-
-/* Bulinele cu status */
 .status-badge {
     padding: 6px 12px;
     border-radius: 20px;
@@ -106,23 +97,35 @@ header p {
     text-transform: uppercase;
 }
 
-.status-badge.healthy {
-    background-color: rgba(34, 197, 94, 0.2);
-    color: var(--success);
+.status-badge.healthy { background-color: rgba(34, 197, 94, 0.2); color: var(--success); }
+.status-badge.unhealthy { background-color: rgba(239, 68, 68, 0.2); color: var(--danger); }
+.status-badge.exited { background-color: rgba(234, 179, 8, 0.2); color: var(--warning); }
+
+/* PANOUL DIN DREAPTA (CARDURI) */
+.details-card {
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid #334155;
 }
 
-.status-badge.unhealthy {
-    background-color: rgba(239, 68, 68, 0.2);
-    color: var(--danger);
+.hidden {
+    display: none !important;
 }
 
-.status-badge.exited {
-    background-color: rgba(234, 179, 8, 0.2);
-    color: var(--warning);
+.logs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.logs-header h2 {
+    margin: 0;
 }
 
 #view-logs-btn {
-    background-color: #38bdf8;
+    background-color: var(--primary);
     color: #0f172a;
     border: none;
     padding: 10px 16px;
@@ -130,35 +133,25 @@ header p {
     font-weight: bold;
     cursor: pointer;
     font-size: 0.9rem;
-    transition: background-color 0.2s;
+    margin: 10px 0;
 }
 
-#view-logs-btn:hover {
-    background-color: #0ea5e9;
+#view-logs-btn:hover { background-color: var(--primary-hover); }
+
+.btn-back {
+    background-color: #334155;
+    color: var(--text-color);
+    border: 1px solid #475569;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
 }
 
-/* Secțiunea de Detalii */
-.details-section {
-    background-color: var(--card-bg);
-    border-radius: 8px;
-    padding: 20px;
-    border: 1px solid #334155;
-    height: fit-content;
-}
+.btn-back:hover { background-color: #475569; }
 
-.details-section.hidden {
-    display: none;
-}
-
-.detail-block {
-    margin-bottom: 15px;
-}
-
-.detail-block strong {
-    display: block;
-    color: #38bdf8;
-    margin-bottom: 5px;
-}
+.detail-block { margin-bottom: 15px; }
+.detail-block strong { display: block; color: var(--primary); margin-bottom: 5px; }
 
 pre {
     background-color: #0f172a;
@@ -170,13 +163,26 @@ pre {
 }
 
 .logs-box {
-    max-height: 400px;
+    max-height: 450px;
+    min-height: 300px;
     overflow-y: auto;
     white-space: pre-wrap;
+    margin: 0;
 }
 
 @keyframes pulse {
     0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
     70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
     100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+
+#details-section, 
+#logs-section {
+    grid-column: 2;
+    grid-row: 1;
+}
+.right-column {
+    display: flex;
+    flex-direction: column;
 }

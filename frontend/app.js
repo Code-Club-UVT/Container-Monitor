@@ -17,7 +17,7 @@ async function fetchContainers() {
         if (!response.ok) throw new Error("Nu s-au putut încărca datele din backend.");
         
         const containers = await response.json();
-        listContainer.innerHTML = ""; // Ștergem mesajul de "Loading"
+        listContainer.innerHTML = ""; 
 
         if (containers.length === 0) {
             listContainer.innerHTML = "<p class='loading'>Nu s-a găsit niciun container pornit.</p>";
@@ -29,7 +29,7 @@ async function fetchContainers() {
             const card = document.createElement("div");
             
             // Stabilim clasa pentru design în funcție de stare (healthy / unhealthy / stopped/exited)
-            let statusClass = "exited"; // Default pentru oprit
+            let statusClass = "exited"; 
             let healthText = c.health.toLowerCase();
 
             if (c.status.toLowerCase() === "running") {
@@ -55,7 +55,7 @@ async function fetchContainers() {
                 </div>
             `;
 
-            // Când dăm click pe un card, cerem detaliile lui
+            
             card.addEventListener("click", () => fetchContainerDetails(c.id));
             listContainer.appendChild(card);
         });
@@ -71,7 +71,7 @@ async function fetchContainerDetails(containerId) {
     const detailsSection = document.getElementById("details-section");
     const detailsContent = document.getElementById("container-details-content");
 
-    // Afișăm un mesaj temporar de încărcare în panoul de detalii
+  
     detailsSection.classList.remove("hidden");
     detailsContent.innerHTML = "<p>Se încarcă detaliile...</p>";
 

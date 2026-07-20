@@ -13,28 +13,31 @@
     </header>
 
     <main class="container">
-        <!-- Secțiunea 1: Lista de Containere -->
+       
         <section class="dashboard-section">
             <h2>Dashboard Containere</h2>
             <div id="containers-list" class="containers-grid">
-                <!-- Containerele vor fi adăugate automat de JavaScript aici -->
                 <p class="loading">Se încarcă containerele...</p>
             </div>
         </section>
 
-        <!-- Secțiunea 2: Detalii Container (se va activa la click) -->
-        <section id="details-section" class="details-section hidden">
-            <h2>Detalii Container</h2>
-            <div id="container-details-content">
-                <!-- Detaliile vor fi adăugate automat de JavaScript aici -->
-            </div>
-        </section>
+        
+        <div class="right-column">
+            
+            <section id="details-section" class="details-section hidden">
+                <h2>Detalii Container</h2>
+                <div id="container-details-content"></div>
+            </section>
 
-        <!-- Sectiunea 3: Live logging (se activeaza la cerere)-->
-         <section id="logs-section" class="details-section hidden">
-            <h2>Logs Live</h2>
-            <pre id="logs-content" class="logs-box"></pre>
-         </section>
+            
+            <section id="logs-section" class="details-section hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="margin: 0;">Logs Live</h2>
+                    <button onclick="showDetailsView()" class="btn-back">⬅ Înapoi la Detalii</button>
+                </div>
+                <pre id="logs-content" class="logs-box"></pre>
+            </section>
+        </div>
     </main>
 
     <script src="app.js"></script>

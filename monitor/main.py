@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from monitor.database import get_db_connection
 import docker
 import threading
 import time
 import asyncio
+import re
 
 app = FastAPI()
 app.add_middleware(
@@ -35,7 +37,71 @@ def get_health_status(c):
     return c.status.capitalize()
 
 def save_snapshot(container_data: dict):
-       print(f"[DB PLACEHOLDER] Would save: {container_data}")
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        query = """
+            INSERT INTO containers (id, name, image, status, uptime, last_seen)
+            VALUES (%s, %s, %s, %s, %s, NOW())
+            ON CONFLICT (id) DO UPDATE 
+            SET status = EXCLUDED.status, 
+                uptime = EXCLUDED.uptime,
+                last_seen = NOW();
+        """
+        
+        image_str = ", ".join(container_data.get("image", [])) if isinstance(container_data.get("image"), list) else str(container_data.get("image", ""))
+        
+        c.execute(query, (
+            container_data["id"][:12], 
+            container_data["name"],
+            image_str,
+            container_data["status"],
+            container_data.get("uptime", "N/A")
+        ))
+        conn.commit()
+        c.close()
+        conn.close()
+    except Exception as e:
+        print(f"[DB Error] Nu s-a putut salva snapshot-ul: {e}")
+
+def save_log_line(container_id: str, raw_line: str):
+    level = "INFO"
+    upper_line = raw_line.upper()
+    if "ERROR" in upper_line or "ERR" in upper_line or "EXCEPTION" in upper_line:
+        level = "ERROR"
+    elif "WARN" in upper_line or "WARNING" in upper_line:
+        level = "WARN"
+    elif "DEBUG" in upper_line:
+        level = "DEBUG"
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        query = """
+            INSERT INTO logs (container_id, timestamp, level, message, raw_line)
+            VALUES (%s, NOW(), %s, %s, %s);
+        """
+        c.execute(query, (container_id[:12], level, raw_line, raw_line))
+        conn.commit()
+        c.close()
+        conn.close()
+    except Exception as e:
+        print(f"[Log DB Error] Nu s-a putut salva linia de log: {e}")
+
+def cleanup_old_logs(days: int = 7):
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        query = "DELETE FROM logs WHERE timestamp < NOW() - INTERVAL '%s days';"
+        c.execute(query, (days,))
+        deleted_count = c.rowcount
+        conn.commit()
+        c.close()
+        conn.close()
+        print(f"[Log Cleanup] Au fost sterse {deleted_count} loguri mai vechi de {days} zile")
+        return deleted_count
+    except Exception as e:
+        print(f"[Retention Error]: {e}")
+        return 0
 
 log_storage = {}
 
@@ -46,6 +112,7 @@ def stream_logs(container):
             decoded = line.decode('utf-8').strip()
             log_storage[container.id].append(decoded)
             #print(f"[{container.name}] {decoded}")
+            save_log_line(container.id, decoded)
     except Exception as e:
         print(f"[{container.name}] stream stopped: {e}")
 
@@ -58,18 +125,24 @@ def start_log_streaming():
 @app.on_event("startup")
 def startup_event():
     start_log_streaming()
+    cleanup_old_logs(days=7)
 
 
 @app.get("/containers")
 def list_containers():
     result = []
     for c in client.containers.list(all=True):
+        
+        status_detail = c.attrs.get('State', {}).get('Status', c.status)
+        started_at = c.attrs.get('State', {}).get('StartedAt', '')
+        
         entry = {
             "id": c.id,
             "name": c.name,
             "status": c.status.capitalize(),
             "health": get_health_status(c),
             "image": c.image.tags,
+            "uptime": f"{status_detail} (started: {started_at[:10]})" if started_at else status_detail
         }
         if c.status == "running":
             stats = c.stats(stream=False)
@@ -77,7 +150,7 @@ def list_containers():
             entry["cpu_percent"] = round(get_cpu_percent(stats), 2)
         result.append(entry)
 
-        save_snapshot(entry)
+        save_snapshot(entry) 
     return result
 
 @app.get("/logs/{container_id}")
@@ -101,6 +174,11 @@ async def websocket_logs(websocket: WebSocket, container_id: str):
             await asyncio.sleep(1)
     except WebSocketDisconnect:
         print(f"WebSocket disconnected for container {container_id}")
+
+@app.delete("/logs/retention")
+def trigger_retention(days: int=7):
+    deleted = cleanup_old_logs(days=days)
+    
 
 @app.get("/containers/{container_id}")
 def get_container_details(container_id: str):
