@@ -139,8 +139,9 @@ async function fetchContainerDetails(containerId) {
         `;
 
         document.getElementById("view-logs-btn").addEventListener("click", () => {
-            connectToLogs(data.id);
-        });
+            currentContainerId = data.id;
+            switchToLiveMode(data.id);
+});
 
     } catch (error) {
         console.error(error);
@@ -168,6 +169,13 @@ function connectToLogs(containerId) {
     }
 
     currentSocket.onmessage = (event) => {
+        const line = event.data;
+        const search = document.getElementById("log-search-input").value.toLowerCase();
+        const level = document.getElementById("log-level-filter").value;
+
+        if (search && !line.toLowerCase().includes(search)) return;
+        if (level && !line.toUpperCase().includes(level)) return;
+
         logsContent.textContent += event.data + "\n";
         logsContent.scrollTop = logsContent.scrollHeight;
     }
@@ -180,3 +188,90 @@ function connectToLogs(containerId) {
         logsContent.textContent += "\n[Conexiune închisă]\n";
     };
 }
+
+function showDetailsView() {
+    document.getElementById("logs-section").classList.add("hidden");
+    document.getElementById("details-section").classList.remove("hidden");
+}
+
+let currentContainerId = null;
+let isLiveMode = true;
+
+function showDetailsView() {
+    document.getElementById("logs-section").classList.add("hidden");
+    document.getElementById("details-section").classList.remove("hidden");
+}
+
+function switchToLiveMode(containerId) {
+    isLiveMode = true;
+    document.getElementById("live-mode-btn").classList.add("active-mode");
+    document.getElementById("history-mode-btn").classList.remove("active-mode");
+    connectToLogs(containerId);
+}
+
+function switchToHistoryMode() {
+    isLiveMode = false;
+    document.getElementById("history-mode-btn").classList.add("active-mode");
+    document.getElementById("live-mode-btn").classList.remove("active-mode");
+    if (currentSocket) {
+        currentSocket.close();
+        currentSocket = null;
+    }
+    applyFilters();
+}
+
+async function applyFilters() {
+    const logsContent = document.getElementById("logs-content");
+    const level = document.getElementById("log-level-filter").value;
+    const search = document.getElementById("log-search-input").value;
+    const startTime = document.getElementById("log-start-time").value;
+    const endTime = document.getElementById("log-end-time").value;
+
+    const params = new URLSearchParams();
+    if (currentContainerId) params.append("container_id", currentContainerId.slice(0, 12));
+    if (level) params.append("level", level);
+    if (search) params.append("search", search);
+    if (startTime) params.append("start_time", startTime);
+    if (endTime) params.append("end_time", endTime);
+
+    logsContent.textContent = "Se încarcă...";
+
+    try {
+        const response = await fetch(`${API_URL}/logs?${params.toString()}`);
+        const data = await response.json();
+
+        if (data.logs.length === 0) {
+            logsContent.textContent = "Niciun log găsit pentru filtrele selectate.";
+            return;
+        }
+
+        logsContent.textContent = data.logs
+            .map(l => `[${l.timestamp}] ${l.level}: ${l.message}`)
+            .join("\n");
+    } catch (error) {
+        logsContent.textContent = `Eroare la încărcarea logurilor: ${error.message}`;
+    }
+}
+
+function exportLogs(format) {
+    const level = document.getElementById("log-level-filter").value;
+    const search = document.getElementById("log-search-input").value;
+    const startTime = document.getElementById("log-start-time").value;
+    const endTime = document.getElementById("log-end-time").value;
+
+    const params = new URLSearchParams();
+    if (currentContainerId) params.append("container_id", currentContainerId.slice(0, 12));
+    if (level) params.append("level", level);
+    if (search) params.append("search", search);
+    if (startTime) params.append("start_time", startTime);
+    if (endTime) params.append("end_time", endTime);
+    params.append("format", format);
+
+    window.open(`${API_URL}/logs/export?${params.toString()}`, "_blank");
+}
+
+document.getElementById("apply-filters-btn").addEventListener("click", applyFilters);
+document.getElementById("live-mode-btn").addEventListener("click", () => switchToLiveMode(currentContainerId));
+document.getElementById("history-mode-btn").addEventListener("click", switchToHistoryMode);
+document.getElementById("export-json-btn").addEventListener("click", () => exportLogs("json"));
+document.getElementById("export-text-btn").addEventListener("click", () => exportLogs("text"));

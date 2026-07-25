@@ -35,6 +35,25 @@
                     <h2 style="margin: 0;">Logs Live</h2>
                     <button onclick="showDetailsView()" class="btn-back">⬅ Înapoi la Detalii</button>
                 </div>
+
+                <div class="logs-controls">
+                    <select id="log-level-filter">
+                        <option value="">Toate nivelurile</option>
+                        <option value="INFO">INFO</option>
+                        <option value="WARN">WARN</option>
+                        <option value="ERROR">ERROR</option>
+                        <option value="DEBUG">DEBUG</option>
+                    </select>
+                    <input type="text" id="log-search-input" placeholder="Caută în loguri...">
+                    <input type="datetime-local" id="log-start-time">
+                    <input type="datetime-local" id="log-end-time">
+                    <button id="apply-filters-btn">Aplică Filtre</button>
+                    <button id="live-mode-btn" class="active-mode">Live</button>
+                    <button id="history-mode-btn">Istoric</button>
+                    <button id="export-json-btn">Export JSON</button>
+                    <button id="export-text-btn">Export Text</button>
+                </div>
+                
                 <pre id="logs-content" class="logs-box"></pre>
             </section>
         </div>

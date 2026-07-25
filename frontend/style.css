@@ -186,3 +186,47 @@ pre {
     display: flex;
     flex-direction: column;
 }
+
+.logs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+}
+
+.logs-controls select,
+.logs-controls input,
+.logs-controls button {
+    background-color: #0f172a;
+    color: var(--text-color);
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.logs-controls button {
+    background-color: #334155;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.logs-controls button:hover {
+    background-color: #475569;
+}
+
+.logs-controls button.active-mode {
+    background-color: #38bdf8;
+    color: #0f172a;
+    font-weight: bold;
+}
+
+.btn-back {
+    background-color: #334155;
+    color: var(--text-color);
+    border: 1px solid #475569;
+    border-radius: 6px;
+    padding: 6px 12px;
+    cursor: pointer;
+}

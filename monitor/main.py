@@ -1,3 +1,4 @@
+import os
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from monitor.database import get_db_connection
@@ -6,6 +7,8 @@ import threading
 import time
 import asyncio
 import re
+from monitor.database import get_db_connection, query_logs
+from fastapi.responses import PlainTextResponse, JSONResponse
 
 app = FastAPI()
 app.add_middleware(
@@ -112,15 +115,33 @@ def stream_logs(container):
             decoded = line.decode('utf-8').strip()
             log_storage[container.id].append(decoded)
             #print(f"[{container.name}] {decoded}")
-            save_log_line(container.id, decoded)
+            save_log_line(container.id[:12], decoded)
     except Exception as e:
         print(f"[{container.name}] stream stopped: {e}")
 
 def start_log_streaming():
-    for c in client.containers.list(all=True):
-        if c.status == "running":
-            thread = threading.Thread(target = stream_logs, args=(c, ), daemon=True)
-            thread.start()
+    known_ids = set()
+    my_container_id = os.getenv("HOSTNAME")
+
+    def watch_for_new_containers():
+        while True:
+            for c in client.containers.list(all=True):
+                if c.status == "running" and c.id not in known_ids and not c.id.startswith(my_container_id):
+                    known_ids.add(c.id)
+
+                    entry = {
+                        "id": c.id,
+                        "name": c.name,
+                        "status": c.status.capitalize(),
+                        "image": c.image.tags,
+                    }
+                    save_snapshot(entry)
+
+                    thread = threading.Thread(target=stream_logs, args=(c,), daemon=True)
+                    thread.start()
+            time.sleep(5)
+    watcher = threading.Thread(target=watch_for_new_containers, daemon=True)
+    watcher.start()
 
 @app.on_event("startup")
 def startup_event():
@@ -152,12 +173,6 @@ def list_containers():
 
         save_snapshot(entry) 
     return result
-
-@app.get("/logs/{container_id}")
-def get_logs(container_id: str):
-    if container_id not in log_storage:
-        return {"error": "Container not found or logs not available."}
-    return {"container_id": container_id, "logs": log_storage[container_id]}
 
 @app.websocket("/ws/logs/{container_id}")
 async def websocket_logs(websocket: WebSocket, container_id: str):
@@ -237,3 +252,92 @@ def get_container_details(container_id: str):
         "networks": network_info
     }
 
+
+@app.get("/logs")
+def get_filtered_logs(
+    container_id: str = None,
+    level: str = None,
+    search: str = None,
+    start_time: str = None,
+    end_time: str = None,
+):
+    logs = query_logs(
+        container_id=container_id,
+        level=level,
+        search=search,
+        start_time=start_time,
+        end_time=end_time,
+    )
+    return {"count": len(logs), "logs": logs}
+
+
+@app.get("/logs/export")
+def export_logs(
+    container_id: str = None,
+    level: str = None,
+    search: str = None,
+    start_time: str = None,
+    end_time: str = None,
+    format: str = "json",
+):
+    logs = query_logs(
+        container_id=container_id,
+        level=level,
+        search=search,
+        start_time=start_time,
+        end_time=end_time,
+        limit=5000,
+    )
+
+    container_name = "all-containers"
+    if container_id:
+        try:
+            c = client.containers.get(container_id)
+            container_name = c.name
+        except Exception:
+            container_name = container_id
+
+    timestamp_str = time.strftime("%Y%m%d-%H%M%S")
+    safe_name = re.sub(r'[^a-zA-Z0-9_-]', '_', container_name)
+
+    if format == "text":
+        header_lines = [
+            f"Export logs - {container_name}",
+            f"ID Container: {container_id or 'toate containerele'}",
+            f"Filtre aplicate: level={level or '-'}, search={search or '-'}, start={start_time or '-'}, end={end_time or '-'}",
+            f"Generat la: {time.strftime('%Y-%m-%d %H:%M:%S')}",
+            "-" * 50,
+        ]
+        log_lines = [f"[{l['timestamp']}] ({l['container_id']}) {l['level']}: {l['message']}" for l in logs]
+        content = "\n".join(header_lines + log_lines)
+
+        filename = f"logs_{safe_name}_{timestamp_str}.txt"
+        return PlainTextResponse(
+            content=content,
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+
+    export_data = {
+        "container_name": container_name,
+        "container_id": container_id,
+        "filters": {
+            "level": level,
+            "search": search,
+            "start_time": start_time,
+            "end_time": end_time,
+        },
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+        "logs": logs,
+    }
+
+    filename = f"logs_{safe_name}_{timestamp_str}.json"
+    return JSONResponse(
+        content=export_data,
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@app.get("/logs/{container_id}")
+def get_logs(container_id: str):
+    if container_id not in log_storage:
+        return {"error": "Container not found or logs not available."}
+    return {"container_id": container_id, "logs": log_storage[container_id]}
