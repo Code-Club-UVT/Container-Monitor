@@ -1,0 +1,18 @@
+CREATE TABLE IF NOT EXISTS containers (
+    id VARCHAR(255) PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,
+    image VARCHAR(255) NOT NULL,
+    status VARCHAR(50) NOT NULL,
+    uptime VARCHAR(100),
+    last_seen TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS logs (
+    id SERIAL PRIMARY KEY,
+    container_id VARCHAR(255) NOT NULL,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    level VARCHAR(20) DEFAULT 'INFO',
+    message TEXT NOT NULL,
+    raw_line TEXT NOT NULL,
+    CONSTRAINT fk_container FOREIGN KEY (container_id) REFERENCES containers(id) ON DELETE CASCADE
+);
