@@ -1,0 +1,188 @@
+:root {
+    --bg-color: #0f172a;
+    --card-bg: #1e293b;
+    --text-color: #f8fafc;
+    --text-muted: #94a3b8;
+    --primary: #38bdf8;
+    --primary-hover: #0ea5e9;
+    --success: #22c55e;
+    --danger: #ef4444;
+    --warning: #eab308;
+}
+
+body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    margin: 0;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    margin: 0;
+    font-size: 2.5rem;
+    color: var(--primary);
+}
+
+header p {
+    color: var(--text-muted);
+    margin-top: 5px;
+}
+
+
+.main-layout {
+    display: flex;
+    flex-direction: row;
+    gap: 20px;
+    max-width: 1400px;
+    margin: 0 auto;
+    align-items: flex-start;
+}
+
+.left-panel {
+    flex: 1;
+    min-width: 320px;
+}
+
+.right-panel {
+    flex: 1.2;
+    min-width: 350px;
+}
+
+/* LISTA SI CARDURI CONTAINERE */
+.containers-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.container-card {
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.2s, box-shadow 0.2s;
+    border-left: 5px solid var(--text-muted);
+}
+
+.container-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+.container-card.healthy { border-left-color: var(--success); }
+.container-card.unhealthy {
+    border-left-color: var(--danger);
+    background-color: #451a1a;
+    animation: pulse 2s infinite;
+}
+.container-card.exited { border-left-color: var(--warning); }
+
+.info-group h3 { margin: 0 0 5px 0; }
+.info-group p { margin: 0; color: var(--text-muted); font-size: 0.9rem; }
+
+.status-badge {
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+}
+
+.status-badge.healthy { background-color: rgba(34, 197, 94, 0.2); color: var(--success); }
+.status-badge.unhealthy { background-color: rgba(239, 68, 68, 0.2); color: var(--danger); }
+.status-badge.exited { background-color: rgba(234, 179, 8, 0.2); color: var(--warning); }
+
+/* PANOUL DIN DREAPTA (CARDURI) */
+.details-card {
+    background-color: var(--card-bg);
+    border-radius: 8px;
+    padding: 20px;
+    border: 1px solid #334155;
+}
+
+.hidden {
+    display: none !important;
+}
+
+.logs-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 15px;
+}
+
+.logs-header h2 {
+    margin: 0;
+}
+
+#view-logs-btn {
+    background-color: var(--primary);
+    color: #0f172a;
+    border: none;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.9rem;
+    margin: 10px 0;
+}
+
+#view-logs-btn:hover { background-color: var(--primary-hover); }
+
+.btn-back {
+    background-color: #334155;
+    color: var(--text-color);
+    border: 1px solid #475569;
+    padding: 6px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 0.85rem;
+}
+
+.btn-back:hover { background-color: #475569; }
+
+.detail-block { margin-bottom: 15px; }
+.detail-block strong { display: block; color: var(--primary); margin-bottom: 5px; }
+
+pre {
+    background-color: #0f172a;
+    padding: 10px;
+    border-radius: 4px;
+    overflow-x: auto;
+    font-size: 0.85rem;
+    color: #34d399;
+}
+
+.logs-box {
+    max-height: 450px;
+    min-height: 300px;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    margin: 0;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+
+#details-section, 
+#logs-section {
+    grid-column: 2;
+    grid-row: 1;
+}
+.right-column {
+    display: flex;
+    flex-direction: column;
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Container Health Monitor</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <h1>Container Health Monitor</h1>
+        <p>Panou de control în timp real pentru containerele tale Docker</p>
+    </header>
+
+    <main class="container">
+       
+        <section class="dashboard-section">
+            <h2>Dashboard Containere</h2>
+            <div id="containers-list" class="containers-grid">
+                <p class="loading">Se încarcă containerele...</p>
+            </div>
+        </section>
+
+        
+        <div class="right-column">
+            
+            <section id="details-section" class="details-section hidden">
+                <h2>Detalii Container</h2>
+                <div id="container-details-content"></div>
+            </section>
+
+            
+            <section id="logs-section" class="details-section hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2 style="margin: 0;">Logs Live</h2>
+                    <button onclick="showDetailsView()" class="btn-back">⬅ Înapoi la Detalii</button>
+                </div>
+                <pre id="logs-content" class="logs-box"></pre>
+            </section>
+        </div>
+    </main>
+
+    <script src="app.js"></script>
+</body>
+</html>
