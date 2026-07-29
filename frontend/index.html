@@ -9,35 +9,116 @@
 <body>
     <header>
         <h1>Container Health Monitor</h1>
-        <p>Panou de control în timp real pentru containerele tale Docker</p>
+        <p>Monitorizare în timp real și analiză istorică</p>
     </header>
 
-    <main class="container">
-       
-        <section class="dashboard-section">
-            <h2>Dashboard Containere</h2>
+    <main class="dashboard">
+        <!-- COLOANA STÂNGA: Lista Containerelor -->
+        <section class="left-column">
+            <h2>Containere Active</h2>
             <div id="containers-list" class="containers-grid">
                 <p class="loading">Se încarcă containerele...</p>
             </div>
         </section>
 
-        
+        <!-- COLOANA DREAPTA: Detalii, Metrici, Loguri -->
         <div class="right-column">
             
-            <section id="details-section" class="details-section hidden">
+            <!-- 1. SECȚIUNE DETALII CONTAINER -->
+            <section id="details-section" class="details-section">
                 <h2>Detalii Container</h2>
-                <div id="container-details-content"></div>
+                <div id="container-details-content">
+                    <p>Selectează un container din listă...</p>
+                </div>
             </section>
 
-            
+            <!-- 2. SECȚIUNE GRAFICE (METRICI) -->
+            <section id="metrics-charts-section" class="details-section hidden">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                    <h2>Metrici Container</h2>
+                    <button onclick="showDetailsView()" style="background: #475569; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">
+                        &larr; Înapoi la Detalii
+                    </button>
+                </div>
+
+                <!-- Selectare Interval -->
+                <div class="range-selector" style="margin-bottom: 20px; display: flex; gap: 8px;">
+                    <button class="btn-range active" data-range="1h" onclick="changeMetricsRange('1h')">Ultima Oră (1h)</button>
+                    <button class="btn-range" data-range="24h" onclick="changeMetricsRange('24h')">Ultimele 24 Ore</button>
+                    <button class="btn-range" data-range="7d" onclick="changeMetricsRange('7d')">Ultimele 7 Zile</button>
+                </div>
+
+                <!-- Container Grafice SVG -->
+                <div class="charts-container" style="display: flex; flex-direction: column; gap: 20px;">
+                    <div class="chart-card" style="background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155;">
+                        <h3 style="margin-top: 0; color: #38bdf8;">Utilizare CPU (%)</h3>
+                        <div id="cpuChart"></div>
+                    </div>
+                    <div class="chart-card" style="background: #0f172a; padding: 15px; border-radius: 8px; border: 1px solid #334155;">
+                        <h3 style="margin-top: 0; color: #22c55e;">Utilizare Memorie RAM (MB)</h3>
+                        <div id="ramChart"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 3. SECȚIUNE LOGURI -->
             <section id="logs-section" class="details-section hidden">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h2 style="margin: 0;">Logs Live</h2>
-                    <button onclick="showDetailsView()" class="btn-back">⬅ Înapoi la Detalii</button>
+                    <div style="display: flex; gap: 10px;">
+                        <button id="live-mode-btn" class="active-mode">Live Stream</button>
+                        <button id="history-mode-btn">Istoric Loguri</button>
+                    </div>
+                    <button onclick="showDetailsView()" style="background: #475569; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">
+                        &larr; Înapoi la Detalii
+                    </button>
                 </div>
+
+                <div class="logs-controls" style="display: flex; gap: 10px; margin-bottom: 15px; flex-wrap: wrap;">
+                    <select id="log-level-filter" style="background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px;">
+                        <option value="ALL">Toate Nivelurile</option>
+                        <option value="INFO">INFO</option>
+                        <option value="WARNING">WARNING</option>
+                        <option value="ERROR">ERROR</option>
+                    </select>
+
+                    <input type="text" id="log-search-input" placeholder="Caută în loguri..." style="background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px; flex-grow: 1;">
+
+                    <input type="datetime-local" id="log-start-time" style="background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px;">
+                    <input type="datetime-local" id="log-end-time" style="background: #0f172a; color: white; border: 1px solid #334155; padding: 6px; border-radius: 4px;">
+
+                    <button id="apply-filters-btn" style="background: #2563eb; color: white; border: none; padding: 6px 12px; border-radius: 4px; cursor: pointer;">Aplica Filtre</button>
+                    <button id="export-json-btn" style="background: #059669; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">Export JSON</button>
+                    <button id="export-text-btn" style="background: #059669; color: white; border: none; padding: 6px 10px; border-radius: 4px; cursor: pointer;">Export TXT</button>
+                </div>
+
                 <pre id="logs-content" class="logs-box"></pre>
             </section>
+
         </div>
+
+        <!-- SECTIUNE DESTINATARI ALERTE -->
+        <section id="alerts-section" class="details-section" style="margin-top: 30px; grid-column: 1 / -1;">
+            <h2>Administrare Destinatari Alerte</h2>
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input type="email" id="alert-email-input" placeholder="Introduceți adresa de e-mail..." style="flex-grow: 1; padding: 8px; border-radius: 4px; border: 1px solid #334155; background: #0f172a; color: white;">
+                <button id="add-recipient-btn" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">Adaugă Destinatar</button>
+            </div>
+            <p id="alert-msg" style="margin-top: -10px; margin-bottom: 15px; font-size: 0.9rem;"></p>
+
+            <table style="width: 100%; border-collapse: collapse; text-align: left; background: #0f172a; border-radius: 8px; overflow: hidden;">
+                <thead>
+                    <tr style="border-bottom: 2px solid #334155; color: #94a3b8;">
+                        <th style="padding: 10px;">ID</th>
+                        <th style="padding: 10px;">E-mail</th>
+                        <th style="padding: 10px;">Data adăugării</th>
+                        <th style="padding: 10px; text-align: right;">Acțiuni</th>
+                    </tr>
+                </thead>
+                <tbody id="recipients-table-body">
+                    <tr><td colspan="4" style="padding: 10px; text-align: center;">Se încarcă destinatrii...</td></tr>
+                </tbody>
+            </table>
+        </section>
     </main>
 
     <script src="app.js"></script>

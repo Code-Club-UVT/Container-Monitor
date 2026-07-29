@@ -34,7 +34,6 @@ header p {
     margin-top: 5px;
 }
 
-
 .main-layout {
     display: flex;
     flex-direction: row;
@@ -176,13 +175,72 @@ pre {
     100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }
 
-
 #details-section, 
 #logs-section {
     grid-column: 2;
     grid-row: 1;
 }
+
 .right-column {
     display: flex;
     flex-direction: column;
+}
+
+.logs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 12px;
+    align-items: center;
+}
+
+.logs-controls select,
+.logs-controls input,
+.logs-controls button {
+    background-color: #0f172a;
+    color: var(--text-color);
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 0.85rem;
+}
+
+.logs-controls button {
+    background-color: #334155;
+    cursor: pointer;
+    transition: background-color 0.2s;
+}
+
+.logs-controls button:hover {
+    background-color: #475569;
+}
+
+.logs-controls button.active-mode {
+    background-color: #38bdf8;
+    color: #0f172a;
+    font-weight: bold;
+}
+
+/* STILURI BUTOANE SI GRAFICE METRICI (TRENDS UI) */
+.btn-range {
+    background-color: #0f172a;
+    color: var(--text-muted);
+    border: 1px solid #334155;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.2s ease;
+}
+
+.btn-range:hover {
+    background-color: #334155;
+    color: var(--text-color);
+}
+
+.btn-range.active {
+    background-color: var(--primary);
+    color: #0f172a;
+    border-color: var(--primary);
 }
