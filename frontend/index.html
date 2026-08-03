@@ -8,37 +8,129 @@
 </head>
 <body>
     <header>
-        <h1>Container Health Monitor</h1>
-        <p>Panou de control în timp real pentru containerele tale Docker</p>
+        <div class="header-container">
+            <div>
+                <h1>Container Health Monitor</h1>
+                <p>Monitorizare în timp real și analiză istorică</p>
+            </div>
+            <button id="open-alerts-btn" class="btn-alerts-header">
+                🔔 Administrare Alerte
+            </button>
+        </div>
     </header>
 
-    <main class="container">
-       
-        <section class="dashboard-section">
-            <h2>Dashboard Containere</h2>
+    <main class="dashboard-single">
+        <section class="containers-section">
+            <h2>Containere Active</h2>
             <div id="containers-list" class="containers-grid">
                 <p class="loading">Se încarcă containerele...</p>
             </div>
         </section>
-
-        
-        <div class="right-column">
-            
-            <section id="details-section" class="details-section hidden">
-                <h2>Detalii Container</h2>
-                <div id="container-details-content"></div>
-            </section>
-
-            
-            <section id="logs-section" class="details-section hidden">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
-                    <h2 style="margin: 0;">Logs Live</h2>
-                    <button onclick="showDetailsView()" class="btn-back">⬅ Înapoi la Detalii</button>
-                </div>
-                <pre id="logs-content" class="logs-box"></pre>
-            </section>
-        </div>
     </main>
+
+    <!-- MODAL OVERLAY GENERAL -->
+    <div id="modal-overlay" class="modal-overlay hidden">
+        <div class="modal-card">
+            <button class="modal-close-btn" onclick="closeModal()">&times;</button>
+
+            <!-- 1. DETALII CONTAINER -->
+            <div id="details-modal-content" class="modal-body hidden">
+                <h2 style="margin-top: 0;">Detalii Container</h2>
+                <div id="container-details-inner">
+                    <p>Se încarcă detaliile...</p>
+                </div>
+            </div>
+
+            <!-- 2. METRICI CONTAINER -->
+            <div id="metrics-modal-content" class="modal-body hidden">
+                <div class="modal-header-actions">
+                    <h2 style="margin: 0;">Metrici Container</h2>
+                    <button class="btn-back-modal" onclick="showDetailsModal(currentContainerId)">
+                        &larr; Înapoi la Detalii
+                    </button>
+                </div>
+
+                <!-- Selectare Interval -->
+                <div class="range-selector" style="margin: 15px 0; display: flex; gap: 8px;">
+                    <button class="btn-range active" data-range="1h" onclick="changeMetricsRange('1h')">Ultima Oră (1h)</button>
+                    <button class="btn-range" data-range="24h" onclick="changeMetricsRange('24h')">Ultimele 24 Ore</button>
+                    <button class="btn-range" data-range="7d" onclick="changeMetricsRange('7d')">Ultimele 7 Zile</button>
+                </div>
+
+                <!-- Grafice SVG -->
+                <div class="charts-container" style="display: flex; flex-direction: column; gap: 15px;">
+                    <div class="chart-card">
+                        <h3 style="margin-top: 0; color: #38bdf8; font-size: 1rem;">Utilizare CPU (%)</h3>
+                        <div id="cpuChart"></div>
+                    </div>
+                    <div class="chart-card">
+                        <h3 style="margin-top: 0; color: #22c55e; font-size: 1rem;">Utilizare Memorie RAM (MB)</h3>
+                        <div id="ramChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 3. LOGURI CONTAINER -->
+            <div id="logs-modal-content" class="modal-body hidden">
+                <div class="modal-header-actions">
+                    <div style="display: flex; gap: 10px;">
+                        <button id="live-mode-btn" class="active-mode">Live Stream</button>
+                        <button id="history-mode-btn">Istoric Loguri</button>
+                    </div>
+                    <button class="btn-back-modal" onclick="showDetailsModal(currentContainerId)">
+                        &larr; Înapoi la Detalii
+                    </button>
+                </div>
+
+                <div class="logs-controls" style="display: flex; gap: 8px; margin: 15px 0; flex-wrap: wrap;">
+                    <select id="log-level-filter">
+                        <option value="ALL">Toate Nivelurile</option>
+                        <option value="INFO">INFO</option>
+                        <option value="WARNING">WARNING</option>
+                        <option value="ERROR">ERROR</option>
+                    </select>
+
+                    <input type="text" id="log-search-input" placeholder="Caută în loguri..." style="flex-grow: 1;">
+
+                    <input type="datetime-local" id="log-start-time">
+                    <input type="datetime-local" id="log-end-time">
+
+                    <button id="apply-filters-btn" style="background: #2563eb; color: white;">Aplica Filtre</button>
+                    <button id="export-json-btn" style="background: #059669; color: white;">Export JSON</button>
+                    <button id="export-text-btn" style="background: #059669; color: white;">Export TXT</button>
+                </div>
+
+                <pre id="logs-content" class="logs-box"></pre>
+            </div>
+
+            <!-- 4. ADMINISTRARE DESTINATARI ALERTE -->
+            <div id="alerts-modal-content" class="modal-body hidden">
+                <h2 style="margin-top: 0;">Administrare Destinatari Alerte</h2>
+                <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                    <input type="email" id="alert-email-input" placeholder="Introduceți adresa de e-mail..." style="flex-grow: 1; padding: 8px; border-radius: 4px; border: 1px solid #334155; background: #0f172a; color: white;">
+                    <button id="add-recipient-btn" style="background: #2563eb; color: white; border: none; padding: 8px 16px; border-radius: 4px; font-weight: bold; cursor: pointer;">Adaugă Destinatar</button>
+                </div>
+                <p id="alert-msg" style="margin-top: -5px; margin-bottom: 15px; font-size: 0.9rem;"></p>
+
+                <div style="max-height: 350px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; text-align: left; background: #0f172a; border-radius: 8px; overflow: hidden;">
+                        <thead>
+                            <tr style="border-bottom: 2px solid #334155; color: #94a3b8;">
+                                <th style="padding: 10px;">ID</th>
+                                <th style="padding: 10px;">E-mail</th>
+                                <th style="padding: 10px;">Data adăugării</th>
+                                <th style="padding: 10px; text-align: right;">Acțiuni</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recipients-table-body">
+                            <tr><td colspan="4" style="padding: 10px; text-align: center;">Se încarcă destinatrii...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
 
     <script src="app.js"></script>
 </body>
