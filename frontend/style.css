@@ -18,42 +18,54 @@ body {
     padding: 20px;
 }
 
+/* HEADER STYLING */
 header {
-    text-align: center;
-    margin-bottom: 30px;
+    margin-bottom: 25px;
+}
+
+.header-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 15px;
 }
 
 header h1 {
     margin: 0;
-    font-size: 2.5rem;
+    font-size: 2.2rem;
     color: var(--primary);
 }
 
 header p {
     color: var(--text-muted);
-    margin-top: 5px;
+    margin: 5px 0 0 0;
 }
 
-.main-layout {
-    display: flex;
-    flex-direction: row;
-    gap: 20px;
-    max-width: 1400px;
+.btn-alerts-header {
+    background: #2563eb;
+    color: white;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+.btn-alerts-header:hover {
+    background: #1d4ed8;
+}
+
+/* MAIN LAYOUT */
+.dashboard-single {
+    max-width: 1200px;
     margin: 0 auto;
-    align-items: flex-start;
 }
 
-.left-panel {
-    flex: 1;
-    min-width: 320px;
-}
-
-.right-panel {
-    flex: 1.2;
-    min-width: 350px;
-}
-
-/* LISTA SI CARDURI CONTAINERE */
 .containers-grid {
     display: flex;
     flex-direction: column;
@@ -74,7 +86,7 @@ header p {
 
 .container-card:hover {
     transform: translateY(-2px);
-    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
 .container-card.healthy { border-left-color: var(--success); }
@@ -100,100 +112,97 @@ header p {
 .status-badge.unhealthy { background-color: rgba(239, 68, 68, 0.2); color: var(--danger); }
 .status-badge.exited { background-color: rgba(234, 179, 8, 0.2); color: var(--warning); }
 
-/* PANOUL DIN DREAPTA (CARDURI) */
-.details-card {
-    background-color: var(--card-bg);
-    border-radius: 8px;
-    padding: 20px;
-    border: 1px solid #334155;
-}
-
+/* MODAL OVERLAY STYLES */
 .hidden {
     display: none !important;
 }
 
-.logs-header {
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background: rgba(15, 23, 42, 0.85);
+    backdrop-filter: blur(4px);
+    z-index: 1000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-card {
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 12px;
+    width: 90%;
+    max-width: 850px;
+    max-height: 85vh;
+    padding: 25px;
+    position: relative;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+    overflow-y: auto;
+}
+
+.modal-close-btn {
+    position: absolute;
+    top: 15px;
+    right: 20px;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-size: 1.8rem;
+    cursor: pointer;
+    line-height: 1;
+}
+
+.modal-close-btn:hover {
+    color: white;
+}
+
+.modal-header-actions {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 15px;
+    border-bottom: 1px solid #334155;
+    padding-bottom: 10px;
 }
 
-.logs-header h2 {
-    margin: 0;
-}
-
-#view-logs-btn {
-    background-color: var(--primary);
-    color: #0f172a;
+.btn-back-modal {
+    background: #475569;
+    color: white;
     border: none;
-    padding: 10px 16px;
-    border-radius: 6px;
-    font-weight: bold;
-    cursor: pointer;
-    font-size: 0.9rem;
-    margin: 10px 0;
-}
-
-#view-logs-btn:hover { background-color: var(--primary-hover); }
-
-.btn-back {
-    background-color: #334155;
-    color: var(--text-color);
-    border: 1px solid #475569;
     padding: 6px 12px;
-    border-radius: 6px;
+    border-radius: 4px;
     cursor: pointer;
-    font-size: 0.85rem;
 }
 
-.btn-back:hover { background-color: #475569; }
+.btn-back-modal:hover {
+    background: #64748b;
+}
 
+/* DETALII CONTAINER IN MODAL */
 .detail-block { margin-bottom: 15px; }
 .detail-block strong { display: block; color: var(--primary); margin-bottom: 5px; }
 
 pre {
     background-color: #0f172a;
     padding: 10px;
-    border-radius: 4px;
+    border-radius: 6px;
     overflow-x: auto;
     font-size: 0.85rem;
     color: #34d399;
 }
 
 .logs-box {
-    max-height: 450px;
-    min-height: 300px;
+    max-height: 400px;
+    min-height: 250px;
     overflow-y: auto;
     white-space: pre-wrap;
     margin: 0;
 }
 
-@keyframes pulse {
-    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
-    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
-    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
-}
-
-#details-section, 
-#logs-section {
-    grid-column: 2;
-    grid-row: 1;
-}
-
-.right-column {
-    display: flex;
-    flex-direction: column;
-}
-
-.logs-controls {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 12px;
-    align-items: center;
-}
-
+/* LOGS & METRICS CONTROLS */
 .logs-controls select,
 .logs-controls input,
 .logs-controls button {
@@ -208,11 +217,6 @@ pre {
 .logs-controls button {
     background-color: #334155;
     cursor: pointer;
-    transition: background-color 0.2s;
-}
-
-.logs-controls button:hover {
-    background-color: #475569;
 }
 
 .logs-controls button.active-mode {
@@ -221,7 +225,6 @@ pre {
     font-weight: bold;
 }
 
-/* STILURI BUTOANE SI GRAFICE METRICI (TRENDS UI) */
 .btn-range {
     background-color: #0f172a;
     color: var(--text-muted);
@@ -231,16 +234,23 @@ pre {
     cursor: pointer;
     font-weight: 600;
     font-size: 0.85rem;
-    transition: all 0.2s ease;
-}
-
-.btn-range:hover {
-    background-color: #334155;
-    color: var(--text-color);
 }
 
 .btn-range.active {
     background-color: var(--primary);
     color: #0f172a;
     border-color: var(--primary);
+}
+
+.chart-card {
+    background: #0f172a;
+    padding: 15px;
+    border-radius: 8px;
+    border: 1px solid #334155;
+}
+
+@keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
 }

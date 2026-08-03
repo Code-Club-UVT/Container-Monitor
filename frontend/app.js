@@ -20,10 +20,37 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
-    fetchRecipients();
+    // Event handler pentru închiderea modalului la tasta ESC
+    document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") closeModal();
+    });
+
+    // Event listener pentru butonul de Alerte din Header
+    document.getElementById("open-alerts-btn")?.addEventListener("click", showAlertsModal);
 });
 
-// 1. Preluarea containerelor & Generare Butoane pe Fiecare Card
+// FUNȚII CONTROL MODAL OVERLAY
+function openModal() {
+    document.getElementById("modal-overlay")?.classList.remove("hidden");
+}
+
+function closeModal() {
+    document.getElementById("modal-overlay")?.classList.add("hidden");
+    document.querySelectorAll(".modal-body").forEach(el => el.classList.add("hidden"));
+    
+    if (currentSocket) {
+        currentSocket.close();
+        currentSocket = null;
+    }
+}
+
+function hideAllModalBodies() {
+    document.querySelectorAll(".modal-body").forEach(el => el.classList.add("hidden"));
+}
+
+window.closeModal = closeModal;
+
+// 1. Preluarea containerelor & Generare Carduri
 async function fetchContainers() {
     const listContainer = document.getElementById("containers-list");
     if (!listContainer) return;
@@ -55,7 +82,6 @@ async function fetchContainers() {
             }
 
             card.className = `container-card ${statusClass}`;
-            card.style.cssText = "padding: 15px; margin-bottom: 12px; background: #1e293b; border-radius: 8px; border: 1px solid #334155;";
             
             card.innerHTML = `
                 <div class="info-group">
@@ -69,14 +95,14 @@ async function fetchContainers() {
                 <div style="margin-top: 10px; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;">
                     <span class="status-badge ${statusClass}">${c.health}</span>
                     <div style="display: flex; gap: 6px;">
-                        <button onclick="event.stopPropagation(); fetchContainerDetails('${c.id}')" style="background: #475569; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-size: 0.85rem; cursor: pointer;">Detalii</button>
-                        <button onclick="event.stopPropagation(); showMetricsView('${c.id}')" style="background: #38bdf8; color: #0f172a; border: none; padding: 6px 10px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; cursor: pointer;">Vezi Metrici</button>
-                        <button onclick="event.stopPropagation(); switchToLiveMode('${c.id}')" style="background: #2563eb; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; cursor: pointer;">Logs</button>
+                        <button onclick="event.stopPropagation(); showDetailsModal('${c.id}')" style="background: #475569; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-size: 0.85rem; cursor: pointer;">Detalii</button>
+                        <button onclick="event.stopPropagation(); showMetricsModal('${c.id}')" style="background: #38bdf8; color: #0f172a; border: none; padding: 6px 10px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; cursor: pointer;">Vezi Metrici</button>
+                        <button onclick="event.stopPropagation(); showLogsModal('${c.id}')" style="background: #2563eb; color: white; border: none; padding: 6px 10px; border-radius: 4px; font-weight: bold; font-size: 0.85rem; cursor: pointer;">Logs</button>
                     </div>
                 </div>
             `;
 
-            card.addEventListener("click", () => fetchContainerDetails(c.id));
+            card.addEventListener("click", () => showDetailsModal(c.id));
             listContainer.appendChild(card);
         });
 
@@ -86,19 +112,14 @@ async function fetchContainers() {
     }
 }
 
-// 2. Afișare detalii container
-// 2. Afișare detalii container
-async function fetchContainerDetails(containerId) {
+// 2. Afișare Detalii în Modal
+async function showDetailsModal(containerId) {
     currentContainerId = containerId;
+    hideAllModalBodies();
     
-    const detailsSection = document.getElementById("details-section");
-    const detailsContent = document.getElementById("container-details-content");
-    const metricsSection = document.getElementById("metrics-charts-section");
-    const logsSection = document.getElementById("logs-section");
-
-    if (detailsSection) detailsSection.classList.remove("hidden");
-    if (metricsSection) metricsSection.classList.add("hidden");
-    if (logsSection) logsSection.classList.add("hidden");
+    const detailsContent = document.getElementById("container-details-inner");
+    document.getElementById("details-modal-content")?.classList.remove("hidden");
+    openModal();
 
     if (detailsContent) detailsContent.innerHTML = "<p>Se încarcă detaliile...</p>";
 
@@ -136,10 +157,9 @@ async function fetchContainerDetails(containerId) {
                     <p style="font-family: monospace; background: #0f172a; padding: 5px; border-radius: 4px;">${data.id}</p>
                 </div>
                 
-                <!-- BUTOANELE DE ACȚIUNE -->
                 <div style="display: flex; gap: 10px; margin: 15px 0;">
-                    <button onclick="showMetricsView('${data.id}')" style="background: #38bdf8; color: #0f172a; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Vezi Metrici Container</button>
-                    <button onclick="switchToLiveMode('${data.id}')" style="background: #0284c7; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Vezi Logs Live</button>
+                    <button onclick="showMetricsModal('${data.id}')" style="background: #38bdf8; color: #0f172a; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Vezi Metrici Container</button>
+                    <button onclick="showLogsModal('${data.id}')" style="background: #0284c7; color: white; border: none; padding: 10px 16px; border-radius: 6px; font-weight: bold; cursor: pointer;">Vezi Logs Live</button>
                 </div>
 
                 <div class="detail-block">
@@ -172,29 +192,22 @@ async function fetchContainerDetails(containerId) {
         }
     }
 }
-// 3. Afișare/Ascundere Vizualizări
-function showMetricsView(containerId) {
+window.showDetailsModal = showDetailsModal;
+
+// 3. Afișare Metrici în Modal
+function showMetricsModal(containerId) {
     const idToUse = containerId || currentContainerId;
     if (!idToUse) return;
 
     currentContainerId = idToUse;
+    hideAllModalBodies();
     
-    document.getElementById("details-section")?.classList.add("hidden");
-    document.getElementById("logs-section")?.classList.add("hidden");
-    
-    const metricsSec = document.getElementById("metrics-charts-section");
-    if (metricsSec) {
-        metricsSec.classList.remove("hidden");
-    }
+    document.getElementById("metrics-modal-content")?.classList.remove("hidden");
+    openModal();
 
     loadMetricsCharts(currentContainerId, currentSelectedRange);
 }
-
-function showDetailsView() {
-    document.getElementById("metrics-charts-section")?.classList.add("hidden");
-    document.getElementById("logs-section")?.classList.add("hidden");
-    document.getElementById("details-section")?.classList.remove("hidden");
-}
+window.showMetricsModal = showMetricsModal;
 
 function changeMetricsRange(range) {
     currentSelectedRange = range;
@@ -210,12 +223,9 @@ function changeMetricsRange(range) {
         loadMetricsCharts(currentContainerId, range);
     }
 }
-
-window.showMetricsView = showMetricsView;
-window.showDetailsView = showDetailsView;
 window.changeMetricsRange = changeMetricsRange;
 
-// 4. Generare grafice SVG Native
+// 4. Generare Grafice SVG
 async function loadMetricsCharts(containerId, range = "1h") {
     const cpuEl = document.getElementById("cpuChart");
     const ramEl = document.getElementById("ramChart");
@@ -291,21 +301,28 @@ function renderSvgChart(containerId, data, key, unit, color) {
     containerEl.innerHTML = svgHtml;
 }
 
-// 5. WebSocket Loguri
+// 5. Loguri în Modal (WebSocket & Istoric)
+function showLogsModal(containerId) {
+    const idToUse = containerId || currentContainerId;
+    if (!idToUse) return;
+
+    currentContainerId = idToUse;
+    hideAllModalBodies();
+
+    document.getElementById("logs-modal-content")?.classList.remove("hidden");
+    openModal();
+
+    switchToLiveMode(currentContainerId);
+}
+window.showLogsModal = showLogsModal;
+
 function connectToLogs(containerId) {
     const idToUse = containerId || currentContainerId;
     if (!idToUse) return;
 
-    const logsSection = document.getElementById("logs-section");
     const logsContent = document.getElementById("logs-content");
-    const detailsSection = document.getElementById("details-section");
-    const metricsSection = document.getElementById("metrics-charts-section");
-
     if (currentSocket) currentSocket.close();
 
-    if (detailsSection) detailsSection.classList.add("hidden");
-    if (metricsSection) metricsSection.classList.add("hidden");
-    if (logsSection) logsSection.classList.remove("hidden");
     if (logsContent) logsContent.textContent = "Conectare...\n";
 
     const wsUrl = `ws://${window.location.hostname}:8000/ws/logs/${idToUse}`;
@@ -345,8 +362,6 @@ function switchToLiveMode(containerId) {
     if (historyBtn) historyBtn.classList.remove("active-mode");
     connectToLogs(containerId || currentContainerId);
 }
-
-window.switchToLiveMode = switchToLiveMode;
 
 function switchToHistoryMode() {
     isLiveMode = false;
@@ -426,7 +441,14 @@ document.getElementById("history-mode-btn")?.addEventListener("click", switchToH
 document.getElementById("export-json-btn")?.addEventListener("click", () => exportLogs("json"));
 document.getElementById("export-text-btn")?.addEventListener("click", () => exportLogs("text"));
 
-// Administrare destinatari
+// 6. Administrare Alerte în Modal
+function showAlertsModal() {
+    hideAllModalBodies();
+    document.getElementById("alerts-modal-content")?.classList.remove("hidden");
+    openModal();
+    fetchRecipients();
+}
+
 async function fetchRecipients() {
     const tableBody = document.getElementById("recipients-table-body");
     if (!tableBody) return;
