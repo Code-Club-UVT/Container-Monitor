@@ -165,7 +165,7 @@ def cleanup_old_logs(days: int = 7):
 
 log_storage = {}
 
-def stream_logs(container):
+def stream_logs(container, known_ids):
     log_storage[container.id] = []
     try:
         for line in container.logs(stream=True, follow=True, since=int(time.time())):
@@ -174,6 +174,9 @@ def stream_logs(container):
             save_log_line(container.id[:12], decoded)
     except Exception as e:
         print(f"[{container.name}] stream stopped: {e}")
+    finally:
+        known_ids.discard(container.id)
+        print(f"[{container.name}] removed from known_ids — will be picked up again if it restarts")
 
 def start_log_streaming():
     known_ids = set()
@@ -193,7 +196,7 @@ def start_log_streaming():
                     }
                     save_snapshot(entry)
 
-                    thread = threading.Thread(target=stream_logs, args=(c,), daemon=True)
+                    thread = threading.Thread(target=stream_logs, args=(c, known_ids), daemon=True)
                     thread.start()
             time.sleep(5)
     watcher = threading.Thread(target=watch_for_new_containers, daemon=True)
