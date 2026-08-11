@@ -99,6 +99,72 @@ def save_metric_snapshot(container_id: str, cpu_percent: float, memory_mb: float
     except Exception as e:
         print(f"[Metrics DB Error] Nu s-au putut salva metricile pentru {container_id[:12]}: {e}")
 
+container_state_cache = {}
+
+def save_alert_event(container_id: str, container_name: str, event_type: str, message: str):
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        c.execute(
+            """
+            INSERT INTO alert_events (container_id, container_name, event_type, message, timestamp)
+            VALUES (%s, %s, %s, %s, NOW());
+            """,
+            (container_id[:12], container_name, event_type, message)
+        )
+        conn.commit()
+        c.close()
+        conn.close()
+        print(f"[ALERT] {event_type.upper()} — {message}")
+    except Exception as e:
+        print(f"[Alert DB Error] Nu s-a putut salva evenimentul de alerta: {e}")
+
+def check_container_transitions(c, my_container_id):
+    if c.id.startswith(my_container_id):
+        return
+
+    current_status = c.status
+    current_health = get_health_status(c)
+    restart_count = c.attrs.get('RestartCount', 0)
+    started_at = c.attrs.get('State', {}).get('StartedAt')
+
+    prev = container_state_cache.get(c.id)
+
+    if prev is not None:
+        if "unhealthy" in current_health.lower() and "unhealthy" not in prev["health"].lower():
+            save_alert_event(c.id, c.name, "unhealthy", f"Container {c.name} became unhealthy")
+
+        if prev["status"] == "running" and current_status in ("exited", "dead"):
+            save_alert_event(c.id, c.name, "crashed", f"Container {c.name} stopped unexpectedly (status: {current_status})")
+
+        if restart_count > prev["restart_count"]:
+            save_alert_event(c.id, c.name, "restarted", f"Container {c.name} restarted automatically (restart count {prev['restart_count']} -> {restart_count})")
+        elif started_at != prev["started_at"] and current_status == "running" and prev["status"] == "running":
+            save_alert_event(c.id, c.name, "restarted", f"Container {c.name} restarted")
+
+    container_state_cache[c.id] = {
+        "status": current_status,
+        "health": current_health,
+        "restart_count": restart_count,
+        "started_at": started_at,
+    }
+
+def start_alert_detection(interval_seconds: int = 10):
+    def detect_loop():
+        my_container_id = os.getenv("HOSTNAME")
+        time.sleep(5)
+        print("[Alert Worker] Am pornit detectarea evenimentelor")
+        while True:
+            try:
+                for c in client.containers.list(all=True):
+                    check_container_transitions(c, my_container_id)
+            except Exception as e:
+                print(f"[Alert Worker Error]: {e}")
+            time.sleep(interval_seconds)
+
+    thread = threading.Thread(target=detect_loop, daemon=True)
+    thread.start()
+
 def start_metrics_collection(interval_seconds: int = 30):
     def collect_loop():
         time.sleep(5)
@@ -208,6 +274,7 @@ def startup_event():
     cleanup_old_logs(days=7)
     cleanup_old_metrics(days=7)
     start_metrics_collection(interval_seconds=30)
+    start_alert_detection(interval_seconds=10)
 
 
 @app.get("/containers")
@@ -233,6 +300,28 @@ def list_containers():
 
         save_snapshot(entry) 
     return result
+
+@app.get("/alerts/events")
+def get_alert_events(limit: int = 50):
+    try:
+        conn = get_db_connection()
+        c = conn.cursor()
+        c.execute(
+            "SELECT id, container_id, container_name, event_type, message, timestamp, sent FROM alert_events ORDER BY timestamp DESC LIMIT %s;",
+            (limit,)
+        )
+        rows = c.fetchall()
+        c.close()
+        conn.close()
+        return [
+            {
+                "id": r[0], "container_id": r[1], "container_name": r[2],
+                "event_type": r[3], "message": r[4], "timestamp": str(r[5]), "sent": r[6]
+            }
+            for r in rows
+        ]
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Eroare la citirea evenimentelor: {str(e)}")
 
 @app.websocket("/ws/logs/{container_id}")
 async def websocket_logs(websocket: WebSocket, container_id: str):
