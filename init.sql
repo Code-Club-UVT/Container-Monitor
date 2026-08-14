@@ -35,3 +35,15 @@ CREATE TABLE IF NOT EXISTS container_metrics (
 
 CREATE INDEX IF NOT EXISTS idx_metrics_container_time 
 ON container_metrics(container_id, timestamp DESC);
+
+CREATE TABLE IF NOT EXISTS alert_events (
+    id SERIAL PRIMARY KEY,
+    container_id VARCHAR(255) NOT NULL,
+    container_name VARCHAR(255) NOT NULL,
+    event_type VARCHAR(50) NOT NULL,
+    message TEXT NOT NULL,
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    sent BOOLEAN DEFAULT FALSE
+);
+
+CREATE INDEX IF NOT EXISTS idx_alert_events_timestamp ON alert_events(timestamp DESC);

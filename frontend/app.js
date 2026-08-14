@@ -446,6 +446,7 @@ function showAlertsModal() {
     hideAllModalBodies();
     document.getElementById("alerts-modal-content")?.classList.remove("hidden");
     openModal();
+    fetchAlertEvents();
     fetchRecipients();
 }
 
@@ -481,6 +482,46 @@ async function fetchRecipients() {
         });
     } catch (error) {
         console.error("Eroare la incarcare destinatari:", error);
+    }
+}
+
+async function fetchAlertEvents() {
+    const tableBody = document.getElementById("events-table-body");
+    if (!tableBody) return;
+
+    try {
+        const response = await fetch(`${API_URL}/alerts/events`);
+        if (!response.ok) throw new Error("Eroare la preluarea evenimentelor.");
+
+        const events = await response.json();
+        tableBody.innerHTML = "";
+
+        if (events.length === 0) {
+            tableBody.innerHTML = `<tr><td colspan="4" style="padding: 10px; text-align: center;">Niciun eveniment înregistrat încă.</td></tr>`;
+            return;
+        }
+
+        const typeColors = {
+            unhealthy: "#eab308",
+            crashed: "#ef4444",
+            restarted: "#38bdf8"
+        };
+
+        events.forEach(e => {
+            const dateStr = new Date(e.timestamp).toLocaleString('ro-RO');
+            const color = typeColors[e.event_type] || "#94a3b8";
+            const row = document.createElement("tr");
+            row.style.borderBottom = "1px solid #334155";
+            row.innerHTML = `
+                <td style="padding: 10px;">${e.container_name}</td>
+                <td style="padding: 10px; color: ${color}; font-weight: bold; text-transform: uppercase; font-size: 0.8rem;">${e.event_type}</td>
+                <td style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">${e.message}</td>
+                <td style="padding: 10px; color: #94a3b8; font-size: 0.85rem;">${dateStr}</td>
+            `;
+            tableBody.appendChild(row);
+        });
+    } catch (error) {
+        console.error("Eroare la incarcare evenimente:", error);
     }
 }
 
