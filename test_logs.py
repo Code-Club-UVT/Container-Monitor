@@ -64,8 +64,12 @@ def test_volume_and_retention(total_logs_to_generate = 1500):
 
         
         print(f"Loguri sterse cu succes : {deleted}")
-        print(f"Loguri ramase in DB : {total_after }")
-        
+        print(f"Loguri ramase in DB : {total_after}")
+
+        assert deleted == expired_count, f"Mismatch: sterse {deleted}, dar erau {expired_count} expirate"
+        assert total_after == total_before - deleted, "Numarul de loguri ramase nu se potriveste"
+        print("TEST TRECUT: retentia functioneaza corect")
+
         c.close()
         conn.close()
     except Exception as e:

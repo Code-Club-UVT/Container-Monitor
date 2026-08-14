@@ -5,6 +5,8 @@ services:
     build: .
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
+      - ./monitor:/app/monitor
+      - ./test_logs.py:/app/test_logs.py
     ports:
       - "8000:8000"
     depends_on:
